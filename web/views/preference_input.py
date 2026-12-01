@@ -69,6 +69,7 @@ def render_recommendation_button(
         "recommendation_result",
         "recommendation_elapsed_time",
         "ai_report",
+        "ai_report_error",
     ]:
         st.session_state.pop(key, None)
 

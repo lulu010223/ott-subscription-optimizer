@@ -11,6 +11,10 @@ from web.views.recommendation_result import (
     render_recommendation_result,
 )
 
+from web.views.detailed_analysis import (
+    render_detailed_analysis,
+)
+
 
 # ==========================================
 # Streamlit 기본 환경 설정
@@ -65,6 +69,10 @@ elif current_page == "recommendation_result":
         "[DEBUG] Result page rendered successfully",
         flush=True,
     )
+
+elif current_page == "detailed_analysis":
+
+    render_detailed_analysis()
 
 else:
 

@@ -1,10 +1,6 @@
 
 import streamlit as st
 
-from web.components.comparison_chart import (
-    render_comparison_charts,
-)
-
 from web.components.header import (
     render_header,
 )
@@ -154,13 +150,6 @@ def render_recommendation_result():
         )
 
     # ======================================
-    # 비교 분석 임시 테스트
-
-    st.divider()
-
-    render_comparison_charts(result)
-
-    # ======================================
     # 5. 페이지 이동
     # ======================================
 
@@ -185,13 +174,15 @@ def render_recommendation_result():
 
     with next_col:
 
-        st.button(
+        if st.button(
             "AI 추천 요약 및 상세 분석 보기 →",
             type="primary",
             width="stretch",
-            disabled=True,
-            help=(
-                "상세 분석 기능은 "
-                "다음 단계에서 구현됩니다."
-            ),
-        )
+            key="open_detailed_analysis",
+        ):
+
+            st.session_state.current_page = (
+                "detailed_analysis"
+            )
+
+            st.rerun()
