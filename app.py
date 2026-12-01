@@ -1,3 +1,4 @@
+
 import streamlit as st
 
 from web.styles import apply_global_styles
@@ -6,6 +7,14 @@ from web.views.preference_input import (
     render_preference_input,
 )
 
+from web.views.recommendation_result import (
+    render_recommendation_result,
+)
+
+
+# ==========================================
+# Streamlit 기본 환경 설정
+# ==========================================
 
 st.set_page_config(
     page_title="OTT Picker",
@@ -14,30 +23,61 @@ st.set_page_config(
     initial_sidebar_state="collapsed",
 )
 
-
 apply_global_styles()
 
 
-# 페이지 구성
+# ==========================================
+# 페이지 상태 초기화
+# ==========================================
 
-pages = [
-    st.Page(
-        render_preference_input,
-        title="취향 입력",
-        default=True,
-    ),
-]
+if "current_page" not in st.session_state:
+
+    st.session_state.current_page = (
+        "preference_input"
+    )
 
 
-navigation = st.navigation(
-    pages,
-    position="hidden",
+# ==========================================
+# 페이지 라우팅
+# ==========================================
+
+current_page = st.session_state.current_page
+
+print(
+    f"[DEBUG] Current page: {current_page}",
+    flush=True,
 )
 
-navigation.run()
+if current_page == "preference_input":
+
+    render_preference_input()
+
+elif current_page == "recommendation_result":
+
+    print(
+        "[DEBUG] Rendering recommendation result page",
+        flush=True,
+    )
+
+    render_recommendation_result()
+
+    print(
+        "[DEBUG] Result page rendered successfully",
+        flush=True,
+    )
+
+else:
+
+    st.session_state.current_page = (
+        "preference_input"
+    )
+
+    st.rerun()
 
 
+# ==========================================
 # 공통 출처 표기
+# ==========================================
 
 st.divider()
 

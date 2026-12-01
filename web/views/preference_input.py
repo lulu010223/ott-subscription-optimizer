@@ -1,10 +1,5 @@
+
 import logging
-
-from web.services.recommendation_service import (
-    run_recommendation,
-)
-
-logger = logging.getLogger(__name__)
 
 import streamlit as st
 
@@ -20,15 +15,21 @@ from web.components.subscription_form import (
     render_subscription_form,
 )
 
+from web.services.recommendation_service import (
+    run_recommendation,
+)
+
 from recommendation.recommendation_engine import (
     RecommendationRequest,
 )
 
 
-# ==========================================
-# 추천 요청 생성 및 입력 검증
-# ==========================================
+logger = logging.getLogger(__name__)
 
+
+# ==========================================
+# 추천 요청 생성 및 추천 엔진 실행
+# ==========================================
 
 def render_recommendation_button(
     selected_content_keys,
@@ -59,113 +60,92 @@ def render_recommendation_button(
     if not recommend_clicked:
         return
 
-    # 이전 추천 결과 초기화
+    # ------------------------------------------
+    # 이전 추천 결과 및 AI 리포트 초기화
+    # ------------------------------------------
 
     for key in [
         "recommendation_request",
         "recommendation_result",
         "recommendation_elapsed_time",
+        "ai_report",
     ]:
         st.session_state.pop(key, None)
 
     try:
 
-        # 1. 추천 요청 생성
+        # ------------------------------------------
+        # 1. 추천 요청 객체 생성
+        # ------------------------------------------
 
         request = RecommendationRequest(
             selected_content_keys=selected_content_keys,
             **subscription_conditions,
         )
 
+        print(
+            "[DEBUG] Recommendation request created",
+            flush=True,
+        )
+
+        print(
+            f"[DEBUG] Request: {request}",
+            flush=True,
+        )
+
+        # ------------------------------------------
         # 2. 추천 엔진 실행
+        # ------------------------------------------
 
         with st.spinner(
             "당신의 취향과 구독 조건을 분석하고 있습니다...",
             show_time=True,
         ):
 
+            print(
+                "[DEBUG] Recommendation started",
+                flush=True,
+            )
+
             result, elapsed_time = run_recommendation(
                 request
             )
 
+            print(
+                f"[DEBUG] Recommendation completed: "
+                f"{elapsed_time:.2f}s",
+                flush=True,
+            )
+
+        # ------------------------------------------
         # 3. 추천 결과 세션 저장
+        # ------------------------------------------
 
-        st.session_state.recommendation_request = request
+        st.session_state.recommendation_request = (
+            request
+        )
 
-        st.session_state.recommendation_result = result
+        st.session_state.recommendation_result = (
+            result
+        )
 
         st.session_state.recommendation_elapsed_time = (
             elapsed_time
         )
 
-        st.success(
-            "OTT 구독 조합 추천이 완료되었습니다."
+        print(
+            "[DEBUG] Recommendation result saved",
+            flush=True,
         )
-
-        # 4. 개발용 결과 검증
-
-        recommendations = result.recommendations
-
-        with st.expander(
-            "개발용 추천 결과 확인",
-            expanded=True,
-        ):
-
-            st.json({
-                "budget": request.budget,
-                "percentile": result.percentile,
-                "threshold": result.threshold,
-                "total_content_count": (
-                    result.total_content_count
-                ),
-                "analyzed_content_count": (
-                    result.analyzed_content_count
-                ),
-                "relevant_content_count": (
-                    result.relevant_content_count
-                ),
-                "total_candidate_count": (
-                    recommendations.total_candidate_count
-                ),
-                "pareto_candidate_count": (
-                    recommendations.pareto_candidate_count
-                ),
-                "elapsed_time": round(
-                    elapsed_time, 2
-                ),
-            })
-
-            for label, rec in [
-                (
-                    "균형형",
-                    recommendations.balanced,
-                ),
-                (
-                    "비용 절약형",
-                    recommendations.budget_friendly,
-                ),
-                (
-                    "취향 충족형",
-                    recommendations.coverage_maximized,
-                ),
-            ]:
-
-                st.markdown(f"#### {label}")
-
-                st.json({
-                    "items": list(rec.items),
-                    "providers": sorted(rec.providers),
-                    "total_price": rec.total_price,
-                    "preference_coverage": round(
-                        rec.preference_coverage * 100,
-                        2,
-                    ),
-                    "has_ads": rec.has_ads,
-                })
 
     except ValueError as error:
 
+        logger.exception(
+            "Invalid recommendation request"
+        )
+
         st.error(str(error))
+        return
 
     except Exception:
 
@@ -175,6 +155,22 @@ def render_recommendation_button(
             "추천 결과를 생성하는 중 오류가 발생했습니다. "
             "잠시 후 다시 시도해주세요."
         )
+        return
+
+    # ------------------------------------------
+    # 4. 추천 결과 페이지로 이동
+    # ------------------------------------------
+
+    st.session_state.current_page = (
+        "recommendation_result"
+    )
+
+    print(
+        "[DEBUG] Switching to recommendation_result",
+        flush=True,
+    )
+
+    st.rerun()
 
 
 # ==========================================
@@ -201,6 +197,10 @@ def render_preference_input():
         unsafe_allow_html=True,
     )
 
+    # ------------------------------------------
+    # 콘텐츠 데이터 불러오기
+    # ------------------------------------------
+
     try:
 
         with st.spinner(
@@ -219,19 +219,25 @@ def render_preference_input():
 
         st.stop()
 
+    # ------------------------------------------
     # 1. 콘텐츠 검색 및 선택
+    # ------------------------------------------
 
     selected_content_keys = render_content_selector(
         catalog
     )
 
+    # ------------------------------------------
     # 2. 선호 장르 및 구독 조건 입력
+    # ------------------------------------------
 
     subscription_conditions = (
         render_subscription_form()
     )
 
-    # 3. 추천 요청 생성
+    # ------------------------------------------
+    # 3. 추천 요청 생성 및 추천 엔진 실행
+    # ------------------------------------------
 
     render_recommendation_button(
         selected_content_keys,
