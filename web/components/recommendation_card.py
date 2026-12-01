@@ -177,7 +177,7 @@ def render_main_recommendation(rec, budget):
             )
 
             st.caption(
-                "비용과 취향 커버리지의 균형을 "
+                "비용과 취향 충족도의 균형을 "
                 "고려한 추천 조합입니다."
             )
 
@@ -222,23 +222,40 @@ def render_main_recommendation(rec, budget):
 
 def render_summary_metrics(rec, budget):
 
+    # 핵심 지표 계산
+
     budget_usage = (
         rec.total_price / budget
         if budget > 0
-        else 0
+        else 0.0
     )
 
-    plans = rec.candidate.candidate.details
+    remaining_budget = (
+        budget - rec.total_price
+    )
+
+    remaining_ratio = (
+        remaining_budget / budget
+        if budget > 0
+        else 0.0
+    )
 
     columns = st.columns(4)
+
+    # 1. 취향 충족도
 
     with columns[0]:
 
         with st.container(border=True):
 
             st.metric(
-                "취향 커버리지",
+                "취향 충족도",
                 f"{rec.preference_coverage:.2%}",
+                help=(
+                    "취향 관련 콘텐츠의 가중치 중 "
+                    "추천 OTT 조합에서 시청 가능한 "
+                    "콘텐츠의 가중치 비율입니다."
+                ),
             )
 
             st.progress(
@@ -246,8 +263,10 @@ def render_summary_metrics(rec, budget):
             )
 
             st.caption(
-                "가중 취향 관련 콘텐츠 충족도"
+                "취향 관련 콘텐츠 충족도"
             )
+
+    # 2. 예산 사용률
 
     with columns[1]:
 
@@ -259,12 +278,17 @@ def render_summary_metrics(rec, budget):
             )
 
             st.progress(
-                min(1.0, float(budget_usage))
+                min(
+                    1.0,
+                    max(0.0, float(budget_usage))
+                )
             )
 
             st.caption(
                 f"설정 예산 {budget:,}원"
             )
+
+    # 3. 이용 가능 OTT
 
     with columns[2]:
 
@@ -276,20 +300,22 @@ def render_summary_metrics(rec, budget):
             )
 
             st.caption(
-                "이용할 수 있는 플랫폼 수"
+                " · ".join(sorted(rec.providers))
             )
+
+    # 4. 월 예산 잔액
 
     with columns[3]:
 
         with st.container(border=True):
 
             st.metric(
-                "구독 상품",
-                f"{len(plans)}개",
+                "월 예산 잔액",
+                f"{remaining_budget:,}원",
             )
 
             st.caption(
-                "결합 상품은 1개로 계산"
+                f"설정 예산의 {remaining_ratio:.1%}"
             )
 
 
@@ -321,7 +347,7 @@ def render_alternative_card(
         )
 
         st.metric(
-            "취향 커버리지",
+            "취향 충족도",
             f"{rec.preference_coverage:.2%}",
         )
 
@@ -359,14 +385,14 @@ def render_alternative_card(
             with coverage_col:
 
                 st.metric(
-                    "커버리지 변화",
+                    "취향 충족도 변화",
                     f"{marginal.marginal_coverage_pp:+.2f}%p",
                 )
 
             if marginal.marginal_efficiency is not None:
 
                 st.caption(
-                    "추가 1,000원당 커버리지 변화: "
+                    "추가 1,000원당 취향 충족도 변화: "
                     f"{marginal.marginal_efficiency:.2f}%p"
                 )
 

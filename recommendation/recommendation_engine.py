@@ -27,6 +27,12 @@ from recommendation.alternative_recommender import (
 from dataclasses import dataclass, field
 from typing import Protocol
 
+from recommendation.visualization_data import (
+    RecommendedContent,
+    build_recommended_contents,
+    build_genre_distribution,
+)
+
 from recommendation.user_preference import (
     SelectedContent,
 )
@@ -110,6 +116,14 @@ class RecommendationEngineResult:
     relevant_content_count: int
 
     recommendations: RecommendationResult
+
+    recommended_contents: tuple[
+        RecommendedContent, ...
+    ] = ()
+
+    genre_distribution: dict[str, float] = field(
+        default_factory=dict
+    )
 
 
 # ==========================================
@@ -362,4 +376,18 @@ class RecommendationEngine:
                 scored_contents
             ),
             recommendations=recommendations,
+
+            recommended_contents=(
+                build_recommended_contents(
+                    analysis_contents,
+                    similarities,
+                    scored_contents,
+                )
+            ),
+
+            genre_distribution=(
+                build_genre_distribution(
+                    user_input
+                )
+            ),
         )

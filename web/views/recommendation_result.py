@@ -1,12 +1,26 @@
 
 import streamlit as st
 
-from web.components.header import render_header
+from web.components.comparison_chart import (
+    render_comparison_charts,
+)
+
+from web.components.header import (
+    render_header,
+)
 
 from web.components.recommendation_card import (
     render_main_recommendation,
     render_summary_metrics,
     render_alternative_card,
+)
+
+from web.components.recommended_contents import (
+    render_recommended_contents,
+)
+
+from web.components.genre_chart import (
+    render_genre_chart,
 )
 
 
@@ -62,7 +76,7 @@ def render_recommendation_result():
 
         <p style="color:#A5A5B5;">
             당신의 취향과 예산을 분석한 결과,
-            비용과 콘텐츠 커버리지의 균형을
+            비용과 취향 충족도의 균형을
             고려한 구독 조합을 추천합니다.
         </p>
         """,
@@ -70,13 +84,27 @@ def render_recommendation_result():
     )
 
     # ======================================
-    # 1. 균형형 추천
+    # 1. 균형형 추천 및 장르 분석
     # ======================================
 
-    render_main_recommendation(
-        rec=balanced,
-        budget=request.budget,
+    recommendation_col, genre_col = (
+        st.columns([3, 2])
     )
+
+    with recommendation_col:
+
+        render_main_recommendation(
+            rec=balanced,
+            budget=request.budget,
+        )
+
+    with genre_col:
+
+        render_genre_chart(
+            genre_distribution=(
+                result.genre_distribution
+            ),
+        )
 
     # ======================================
     # 2. 핵심 분석 지표
@@ -88,7 +116,15 @@ def render_recommendation_result():
     )
 
     # ======================================
-    # 3. 대안 추천
+    # 3. 추천 콘텐츠
+    # ======================================
+
+    render_recommended_contents(
+        result=result,
+    )
+
+    # ======================================
+    # 4. 대안 추천
     # ======================================
 
     st.subheader("다른 추천 조합")
@@ -117,7 +153,13 @@ def render_recommendation_result():
             balanced=balanced,
         )
 
-    
+    # ======================================
+    # 비교 분석 임시 테스트
+
+    st.divider()
+
+    render_comparison_charts(result)
+
     # ======================================
     # 5. 페이지 이동
     # ======================================
@@ -148,5 +190,8 @@ def render_recommendation_result():
             type="primary",
             width="stretch",
             disabled=True,
-            help="상세 분석 기능은 다음 단계에서 구현됩니다.",
+            help=(
+                "상세 분석 기능은 "
+                "다음 단계에서 구현됩니다."
+            ),
         )
