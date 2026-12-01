@@ -1,7 +1,6 @@
 
 import time
 
-import numpy as np
 import streamlit as st
 
 from web.content_search import (
@@ -9,9 +8,12 @@ from web.content_search import (
 )
 
 from recommendation.content_repository import (
-    ContentRepository,
     PROJECT_ID,
     DATASET_ID,
+)
+
+from recommendation.arrow_content_repository import (
+    ArrowContentRepository,
 )
 
 from recommendation.candidate_generator import (
@@ -52,51 +54,34 @@ def load_content_embeddings():
 
     print(
         "[CACHE MISS] Loading content embeddings "
-        "from BigQuery...",
+        "via Storage API and Arrow...",
         flush=True,
     )
 
-    repository = ContentRepository()
+    repository = ArrowContentRepository()
 
-    contents = repository.fetch_content_embeddings()
+    try:
 
-    # Python 리스트를 NumPy float64 배열로 변환
-
-    embedding_matrix = np.asarray(
-        [
-            content["embedding"]
-            for content in contents
-        ],
-        dtype=np.float64,
-    )
-
-    # 공유 임베딩 배열 수정 방지
-
-    embedding_matrix.setflags(write=False)
-
-    for index, content in enumerate(contents):
-
-        content["embedding"] = (
-            embedding_matrix[index]
+        contents = (
+            repository.fetch_content_embeddings()
         )
+
+    finally:
+
+        repository.client.close()
 
     elapsed_time = (
         time.perf_counter() - start_time
     )
 
-    memory_mib = (
-        embedding_matrix.nbytes / (1024 ** 2)
-    )
+    memory_mib = sum(
+        content["embedding"].nbytes
+        for content in contents
+    ) / (1024 ** 2)
 
     print(
         f"[CACHE CREATED] Content embeddings: "
         f"{len(contents):,} rows",
-        flush=True,
-    )
-
-    print(
-        f"[CACHE CREATED] Embedding matrix: "
-        f"{embedding_matrix.shape}",
         flush=True,
     )
 
