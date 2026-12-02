@@ -1,0 +1,8 @@
+-r requirements.txt
+
+# Data collection and preprocessing
+requests==2.34.2
+python-dotenv==1.2.3
+
+# Google Cloud - Storage
+google-cloud-storage==3.13.1
