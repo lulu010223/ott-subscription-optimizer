@@ -88,10 +88,10 @@ def render_recommendation_button(
             flush=True,
         )
 
-        print(
-            f"[DEBUG] Request: {request}",
-            flush=True,
-        )
+        # print(
+        #     f"[DEBUG] Request: {request}",
+        #     flush=True,
+        # )
 
         # ------------------------------------------
         # 2. 추천 엔진 실행
@@ -138,13 +138,16 @@ def render_recommendation_button(
             flush=True,
         )
 
-    except ValueError as error:
+    except ValueError:
 
         logger.exception(
             "Invalid recommendation request"
         )
 
-        st.error(str(error))
+        st.error(
+            "추천 요청을 처리하지 못했습니다. "
+            "입력 조건을 확인한 후 다시 시도해주세요."
+        )
         return
 
     except Exception:
@@ -207,13 +210,16 @@ def render_preference_input():
 
             catalog = load_content_catalog()
 
-    except Exception as error:
+    except Exception:
 
-        st.error(
-            "콘텐츠 데이터를 불러오지 못했습니다."
+        logger.exception(
+            "Failed to load content catalog"
         )
 
-        st.exception(error)
+        st.error(
+            "콘텐츠 데이터를 불러오지 못했습니다. "
+            "잠시 후 다시 시도해주세요."
+        )
 
         st.stop()
 
