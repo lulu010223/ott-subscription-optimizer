@@ -1,0 +1,38 @@
+# Exclude everything by default
+**
+
+# Cloud Build files
+!.gcloudignore
+!.dockerignore
+!Dockerfile
+!requirements.txt
+
+# Application source
+!app.py
+!web/
+!web/**
+!recommendation/
+!recommendation/**
+
+# Streamlit configuration
+!.streamlit/
+!.streamlit/config.toml
+
+# Exclude tests and generated files
+**/test_*.py
+**/__pycache__/
+**/*.pyc
+**/.pytest_cache/
+**/.DS_Store
+
+# Exclude sensitive files
+**/.env
+**/.env.*
+**/.envrc
+**/credentials/
+**/secrets/
+**/secrets.toml
+**/*.json
+**/*.pem
+**/*.key
+**/*.p12

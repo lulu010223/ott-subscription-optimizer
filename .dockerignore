@@ -1,0 +1,36 @@
+# Exclude everything by default
+**
+
+# Application entry point and dependencies
+!Dockerfile
+!requirements.txt
+!app.py
+
+# Application source
+!web/
+!web/**
+!recommendation/
+!recommendation/**
+
+# Streamlit configuration
+!.streamlit/
+!.streamlit/config.toml
+
+# Exclude tests and generated files
+**/test_*.py
+**/__pycache__/
+**/*.pyc
+**/.pytest_cache/
+**/.DS_Store
+
+# Exclude sensitive files
+**/.env
+**/.env.*
+**/.envrc
+**/credentials/
+**/secrets/
+**/secrets.toml
+**/*.json
+**/*.pem
+**/*.key
+**/*.p12
