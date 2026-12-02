@@ -230,3 +230,21 @@ mockup-image/*
 
 # BigQuery data backups
 backups/
+
+# Security - credentials and secrets
+.env.*
+!.env.example
+
+credentials/
+secrets/
+*credentials*.json
+*service-account*.json
+*service_account*.json
+*secret*.json
+
+*.pem
+*.key
+*.p12
+
+# macOS
+.DS_Store
