@@ -18,6 +18,54 @@ PROVIDER_COLORS = {
 
 
 # ==========================================
+# 구독 상품명 한글 매핑
+# ==========================================
+
+PLAN_NAME_KO = {
+    "Ad-supported Standard": "광고형 스탠다드",
+    "Basic": "베이직",
+    "Standard": "스탠다드",
+    "Premium": "프리미엄",
+    "Slim": "슬림",
+}
+
+BUNDLE_NAME_KO = {
+    "TVING × Wavve Double Ad-supported Standard": (
+        "TVING × Wavve 더블",
+        "광고형 스탠다드",
+    ),
+    "TVING × Wavve Double Slim": (
+        "TVING × Wavve 더블",
+        "슬림",
+    ),
+    "TVING × Wavve Double Basic": (
+        "TVING × Wavve 더블",
+        "베이직",
+    ),
+    "TVING × Wavve Double Standard": (
+        "TVING × Wavve 더블",
+        "스탠다드",
+    ),
+    "TVING × Wavve Double Premium": (
+        "TVING × Wavve 더블",
+        "프리미엄",
+    ),
+    "Disney+ × TVING Bundle": (
+        "Disney+ × TVING",
+        "스탠다드",
+    ),
+    "Disney+ × TVING × Wavve Bundle": (
+        "Disney+ × TVING × Wavve",
+        "스탠다드",
+    ),
+}
+
+
+def get_plan_name_ko(plan_name):
+    return PLAN_NAME_KO.get(plan_name, plan_name)
+
+
+# ==========================================
 # OTT 브랜드 카드
 # ==========================================
 
@@ -32,149 +80,130 @@ def render_provider_badges(providers):
             provider, "#B68AFF"
         )
 
-        safe_name = html.escape(provider)
-
         badges.append(
-            f'<div style="'
-            f'background:#080810;'
-            f'border:1px solid #353343;'
-            f'border-radius:10px;'
-            f'padding:18px 24px;'
-            f'color:{color};'
-            f'font-size:26px;'
-            f'font-weight:800;'
-            f'text-align:center;'
-            f'flex:1;'
-            f'">{safe_name}</div>'
+            f'<div class="ott-provider-badge" '
+            f'style="color:{color}">'
+            f'{html.escape(provider)}</div>'
         )
 
     separator = (
-        '<span style="'
-        'color:#9147FF;'
-        'font-size:24px;'
-        'font-weight:700;'
-        '">+</span>'
+        '<span class="ott-provider-plus">+</span>'
     )
 
-    html_content = (
-        '<div style="'
-        'display:flex;'
-        'align-items:center;'
-        'flex-wrap:wrap;'
-        'gap:12px;'
-        'margin:12px 0;'
-        '">'
+    st.html(
+        '<div class="ott-provider-row">'
         + separator.join(badges)
         + '</div>'
     )
-
-    st.html(html_content)
 
 
 # ==========================================
 # 구독 상품 상세 정보
 # ==========================================
 
+
 def render_plan_details(rec):
 
     plans = rec.candidate.candidate.details
+    rows = []
 
     for plan in plans:
 
-        with st.container(border=True):
+        features = []
 
-            name_col, price_col = st.columns(
-                [3, 1]
+        if plan.is_bundle:
+
+            name, tier = BUNDLE_NAME_KO.get(
+                plan.plan_name,
+                (plan.plan_name, ""),
             )
 
-            with name_col:
+            if tier:
+                features.append(tier)
 
-                if plan.is_bundle:
+            features.append("결합 상품")
 
-                    st.markdown(
-                        f"**{plan.plan_name}**"
-                    )
+        else:
 
-                    st.caption("결합 구독 상품")
+            name = plan.provider
 
-                else:
+            features.append(
+                get_plan_name_ko(plan.plan_name)
+            )
 
-                    st.markdown(
-                        f"**{plan.provider} · "
-                        f"{plan.plan_name}**"
-                    )
+            features.append("단독 상품")
 
-                st.caption(
-                    "광고 포함"
-                    if plan.ads
-                    else "광고 없음"
-                )
+        if plan.simultaneous_streams is not None:
+            features.append(
+                f"동시 시청 {plan.simultaneous_streams}대"
+            )
 
-            with price_col:
+        if plan.max_quality:
+            features.append(
+                f"최대 화질 {plan.max_quality}"
+            )
 
-                st.markdown(
-                    f"**{plan.price:,}원**"
-                )
+        included_html = ""
 
-            if plan.is_bundle:
+        if plan.is_bundle and plan.included_plans:
 
-                for included in plan.included_plans:
+            included = " + ".join(
+                f"{item.provider} "
+                f"{get_plan_name_ko(item.plan_name)}"
+                for item in plan.included_plans
+            )
 
-                    st.caption(
-                        f"· {included.provider} — "
-                        f"{included.plan_name}"
-                    )
+            included_html = (
+                '<div class="ott-plan-included">'
+                f'{html.escape(included)}</div>'
+            )
 
-            features = []
+        rows.append(
+            '<div class="ott-plan-row">'
+                '<div class="ott-plan-info">'
+                    '<div class="ott-plan-name">'
+                    f'{html.escape(name)}</div>'
+                    '<div class="ott-plan-meta">'
+                    f'{html.escape(" · ".join(features))}'
+                    '</div>'
+                    f'{included_html}'
+                '</div>'
+                '<div class="ott-plan-price">'
+                f'{plan.price:,}원</div>'
+            '</div>'
+        )
 
-            if plan.simultaneous_streams is not None:
-
-                features.append(
-                    f"동시 시청 "
-                    f"{plan.simultaneous_streams}대"
-                )
-
-            if plan.max_quality:
-
-                features.append(
-                    f"최대 화질 {plan.max_quality}"
-                )
-
-            if features:
-
-                st.caption(" · ".join(features))
+    st.html(
+        '<div class="ott-plan-list">'
+        '<div class="ott-plan-heading">'
+        '구독 상품 상세 정보</div>'
+        + "".join(rows)
+        + '</div>'
+    )
 
 
 # ==========================================
 # 균형형 메인 추천 카드
 # ==========================================
 
+
 def render_main_recommendation(rec, budget):
 
-    with st.container(border=True):
+    with st.container(key="main_recommendation"):
 
-        st.markdown(
-            """
-            <div style="
-                color:#B68AFF;
-                font-weight:700;
-                font-size:18px;
-            ">
-                ♛ 균형형 추천 조합
-            </div>
-            """,
-            unsafe_allow_html=True,
+        st.html(
+            '<div class="ott-main-heading">'
+            '♛ 균형형 추천 조합</div>'
         )
 
-        provider_col, price_col = st.columns(
-            [3, 2]
+        provider_col, _, price_col = st.columns(
+            [3, 0.5, 2],
+            gap="medium",
         )
 
         with provider_col:
 
-            render_provider_badges(
-                rec.providers
-            )
+            render_provider_badges(rec.providers)
 
             st.caption(
                 "비용과 취향 충족도의 균형을 "
@@ -183,35 +212,20 @@ def render_main_recommendation(rec, budget):
 
         with price_col:
 
-            st.caption("월 예상 구독료")
-
-            st.markdown(
-                f"""
-                <div style="
-                    color:#B68AFF;
-                    font-size:38px;
-                    font-weight:800;
-                ">
-                    {rec.total_price:,}원
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
-
-            st.caption(
-                f"월 예산 잔액 "
-                f"{budget - rec.total_price:,}원"
-            )
-
-            st.caption(
+            ad_label = (
                 "광고 포함 요금제"
                 if rec.has_ads
                 else "광고 없는 요금제"
             )
 
-        st.divider()
-
-        st.markdown("**추천 구독 상품 상세 정보**")
+            st.html(
+                '<div class="ott-main-price-label">'
+                '월 예상 구독료</div>'
+                '<div class="ott-main-price">'
+                f'{rec.total_price:,}원</div>'
+                '<div class="ott-main-price-meta">'
+                f'<br>{ad_label}</div>'
+            )
 
         render_plan_details(rec)
 
@@ -220,182 +234,113 @@ def render_main_recommendation(rec, budget):
 # 핵심 분석 지표
 # ==========================================
 
+
 def render_summary_metrics(rec, budget):
 
-    # 핵심 지표 계산
+    budget_usage = rec.total_price / budget if budget else 0
+    remaining_budget = budget - rec.total_price
+    remaining_ratio = remaining_budget / budget if budget else 0
 
-    budget_usage = (
-        rec.total_price / budget
-        if budget > 0
-        else 0.0
-    )
+    metrics = [
+        (
+            "취향 충족도",
+            f"{rec.preference_coverage:.2%}",
+            float(rec.preference_coverage),
+            "취향 관련 콘텐츠의 가중 충족 비율",
+        ),
+        (
+            "예산 사용률",
+            f"{budget_usage:.1%}",
+            float(budget_usage),
+            f"설정 예산 {budget:,}원",
+        ),
+        (
+            "이용 가능 OTT",
+            f"{len(rec.providers)}개",
+            None,
+            " · ".join(sorted(rec.providers)),
+        ),
+        (
+            "월 예산 잔액",
+            f"{remaining_budget:,}원",
+            None,
+            f"설정 예산의 {remaining_ratio:.1%}",
+        ),
+    ]
 
-    remaining_budget = (
-        budget - rec.total_price
-    )
+    with st.container(key="summary_metrics"):
+        columns = st.columns(4)
 
-    remaining_ratio = (
-        remaining_budget / budget
-        if budget > 0
-        else 0.0
-    )
+        for index, (label, value, ratio, description) in enumerate(metrics):
 
-    columns = st.columns(4)
-
-    # 1. 취향 충족도
-
-    with columns[0]:
-
-        with st.container(border=True):
-
-            st.metric(
-                "취향 충족도",
-                f"{rec.preference_coverage:.2%}",
-                help=(
-                    "취향 관련 콘텐츠의 가중치 중 "
-                    "추천 OTT 조합에서 시청 가능한 "
-                    "콘텐츠의 가중치 비율입니다."
-                ),
+            progress = (
+                f'<div class="result-metric-track">'
+                f'<div class="result-metric-fill" '
+                f'style="width:{min(100, max(0, ratio * 100))}%">'
+                f'</div></div>'
+                if ratio is not None
+                else '<div class="result-metric-spacer"></div>'
             )
 
-            st.progress(
-                float(rec.preference_coverage)
-            )
-
-            st.caption(
-                "취향 관련 콘텐츠 충족도"
-            )
-
-    # 2. 예산 사용률
-
-    with columns[1]:
-
-        with st.container(border=True):
-
-            st.metric(
-                "예산 사용률",
-                f"{budget_usage:.1%}",
-            )
-
-            st.progress(
-                min(
-                    1.0,
-                    max(0.0, float(budget_usage))
+            with columns[index]:
+                st.html(
+                    f'<div class="result-metric-card">'
+                    f'<div class="result-metric-label">{html.escape(label)}</div>'
+                    f'<div class="result-metric-value">{html.escape(value)}</div>'
+                    f'{progress}'
+                    f'<div class="result-metric-description">'
+                    f'{html.escape(description)}</div>'
+                    f'</div>'
                 )
-            )
-
-            st.caption(
-                f"설정 예산 {budget:,}원"
-            )
-
-    # 3. 이용 가능 OTT
-
-    with columns[2]:
-
-        with st.container(border=True):
-
-            st.metric(
-                "이용 가능 OTT",
-                f"{len(rec.providers)}개",
-            )
-
-            st.caption(
-                " · ".join(sorted(rec.providers))
-            )
-
-    # 4. 월 예산 잔액
-
-    with columns[3]:
-
-        with st.container(border=True):
-
-            st.metric(
-                "월 예산 잔액",
-                f"{remaining_budget:,}원",
-            )
-
-            st.caption(
-                f"설정 예산의 {remaining_ratio:.1%}"
-            )
 
 
 # ==========================================
 # 대안 추천 카드
 # ==========================================
 
-def render_alternative_card(
-    label,
-    rec,
-    balanced,
-):
 
-    marginal = rec.marginal_analysis
+def render_alternative_card(label, rec, balanced):
 
     same_candidate = (
         rec.candidate == balanced.candidate
     )
 
-    with st.container(border=True):
+    with st.container(key=f"alternative_{label}"):
 
         st.subheader(label)
 
         render_provider_badges(rec.providers)
 
-        st.metric(
-            "월 구독료",
-            f"{rec.total_price:,}원",
-        )
+        price_col, coverage_col = st.columns(2)
 
-        st.metric(
-            "취향 충족도",
-            f"{rec.preference_coverage:.2%}",
-        )
+        with price_col:
+
+            st.metric(
+                "월 구독료",
+                f"{rec.total_price:,}원",
+            )
+
+        with coverage_col:
+
+            st.metric(
+                "취향 충족도",
+                f"{rec.preference_coverage:.2%}",
+            )
 
         st.progress(
             float(rec.preference_coverage)
         )
 
         st.caption(
-            "광고 포함"
+            "광고 포함 요금제"
             if rec.has_ads
-            else "광고 없음"
+            else "광고 없는 요금제"
         )
 
-        st.divider()
+        render_plan_details(rec)
 
         if same_candidate:
 
-            st.info(
-                "균형형 추천과 동일한 조합입니다."
+            st.caption(
+                "※ 균형형 추천과 동일한 조합입니다."
             )
-
-        else:
-
-            st.caption("균형형 대비 변화량")
-
-            cost_col, coverage_col = st.columns(2)
-
-            with cost_col:
-
-                st.metric(
-                    "월 비용 변화",
-                    f"{marginal.marginal_cost:+,}원",
-                )
-
-            with coverage_col:
-
-                st.metric(
-                    "취향 충족도 변화",
-                    f"{marginal.marginal_coverage_pp:+.2f}%p",
-                )
-
-            if marginal.marginal_efficiency is not None:
-
-                st.caption(
-                    "추가 1,000원당 취향 충족도 변화: "
-                    f"{marginal.marginal_efficiency:.2f}%p"
-                )
-
-        with st.expander("구독 상품 상세 보기"):
-
-            render_plan_details(rec)

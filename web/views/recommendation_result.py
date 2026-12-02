@@ -54,7 +54,7 @@ def render_recommendation_result():
 
     st.markdown(
         """
-        <div style="
+        <div class="ott-result-eyebrow" style="
             color:#B68AFF;
             font-size:13px;
             letter-spacing:2px;
@@ -63,18 +63,14 @@ def render_recommendation_result():
             YOUR OTT RECOMMENDATION
         </div>
 
-        <h1>
+        <h1 class="ott-result-title">
             당신에게 가장
             <span style="color:#9147FF;">
                 적합한 OTT 조합
             </span>이에요.
         </h1>
 
-        <p style="color:#A5A5B5;">
-            당신의 취향과 예산을 분석한 결과,
-            비용과 취향 충족도의 균형을
-            고려한 구독 조합을 추천합니다.
-        </p>
+        
         """,
         unsafe_allow_html=True,
     )
@@ -83,9 +79,7 @@ def render_recommendation_result():
     # 1. 균형형 추천 및 장르 분석
     # ======================================
 
-    recommendation_col, genre_col = (
-        st.columns([3, 2])
-    )
+    recommendation_col, genre_col = st.columns([3, 2], border=True, gap="medium")
 
     with recommendation_col:
 
@@ -131,7 +125,7 @@ def render_recommendation_result():
         "비교해 보세요."
     )
 
-    budget_col, coverage_col = st.columns(2)
+    budget_col, coverage_col = st.columns(2, border=True, gap="medium")
 
     with budget_col:
 

@@ -1,4 +1,6 @@
 
+import html
+
 import streamlit as st
 
 from web.components.header import (
@@ -52,45 +54,110 @@ def generate_report(request, result):
 
 
 # ==========================================
-# 2. AI 분석 리포트 표시
+# 2. AI 리포트 공통 헤더
+# ==========================================
+
+def render_report_heading():
+
+    st.html(
+        '<div class="ott-ai-report-heading">'
+            '<div class="ott-ai-report-title">'
+                '<span class="ott-ai-sparkle">✦</span>'
+                ' AI 맞춤 분석 리포트'
+            '</div>'
+            '<div class="ott-ai-model-label">'
+                'powered by Gemini · Vertex AI'
+            '</div>'
+        '</div>'
+    )
+
+
+# ==========================================
+# 3. AI 분석 카드
+# ==========================================
+
+def render_analysis_card(
+    number,
+    title,
+    content,
+    featured=False,
+):
+
+    card_class = "ott-analysis-card"
+
+    if featured:
+        card_class += " ott-analysis-card-featured"
+
+    safe_title = html.escape(str(title))
+    safe_content = html.escape(str(content))
+
+    st.html(
+        f'<div class="{card_class}">'
+            '<div class="ott-analysis-card-heading">'
+                '<span class="ott-analysis-number">'
+                    f'{number}'
+                '</span>'
+                '<span class="ott-analysis-card-title">'
+                    f'{safe_title}'
+                '</span>'
+            '</div>'
+            '<div class="ott-analysis-card-content">'
+                f'{safe_content}'
+            '</div>'
+        '</div>'
+    )
+
+
+# ==========================================
+# 4. AI 분석 리포트 표시
 # ==========================================
 
 def render_ai_report(report):
 
-    with st.container(border=True):
+    with st.container(key="ai_report_section"):
 
-        st.subheader("✨ AI 맞춤 분석 리포트")
+        render_report_heading()
 
-        st.markdown("**나의 콘텐츠 취향**")
+        with st.container(key="ai_analysis_top"):
 
-        st.text(report.taste_analysis)
+            taste_col, reason_col = st.columns(
+                [1, 1],
+                gap="medium",
+            )
 
-        st.divider()
+            with taste_col:
 
-        st.markdown("**이 조합을 추천하는 이유**")
+                render_analysis_card(
+                    number="01",
+                    title="나의 콘텐츠 취향",
+                    content=report.taste_analysis,
+                )
 
-        st.text(report.recommendation_reason)
+            with reason_col:
 
-        st.divider()
+                render_analysis_card(
+                    number="02",
+                    title="이 조합을 추천하는 이유",
+                    content=report.recommendation_reason,
+                    featured=True,
+                )
 
-        st.markdown("**나에게 적합한 구독 전략**")
-
-        st.text(report.subscription_strategy)
-
-        st.divider()
-
-        st.caption(
-            "Powered by Gemini · Vertex AI"
+        render_analysis_card(
+            number="03",
+            title="나에게 적합한 구독 전략",
+            content=report.subscription_strategy,
         )
 
-        st.caption(
-            "AI 분석은 추천 결과를 바탕으로 "
-            "생성되며 일부 설명에 오류가 있을 수 있습니다."
+        st.html(
+            '<div class="ott-ai-disclaimer">'
+                'AI 분석은 추천 결과를 바탕으로 '
+                '생성되며 일부 설명에 오류가 있을 수 있습니다.'
+            '</div>'
         )
 
 
 # ==========================================
-# 3. AI 분석 영역
+# 5. AI 분석 영역
 # ==========================================
 
 def render_ai_analysis(request, result):
@@ -122,9 +189,12 @@ def render_ai_analysis(request, result):
 
     # 분석 실패 및 재시도
 
-    with st.container(border=True):
+    with st.container(
+        border=True,
+        key="ai_report_error_section",
+    ):
 
-        st.subheader("✨ AI 맞춤 분석 리포트")
+        render_report_heading()
 
         st.warning(
             st.session_state.get(
@@ -147,7 +217,7 @@ def render_ai_analysis(request, result):
 
 
 # ==========================================
-# 4. 상세 분석 페이지
+# 6. 상세 분석 페이지
 # ==========================================
 
 def render_detailed_analysis():
@@ -174,21 +244,28 @@ def render_detailed_analysis():
 
     render_header(current_step=3)
 
-    st.markdown(
-        """
-        <div style="
-            text-align:center;
-            padding:20px 0 30px 0;
-        ">
-            <h1>당신을 위한 OTT 구독 분석</h1>
-            <p style="color:#A5A5B5;">
-                취향과 예산을 고려한
-                개인화 분석 리포트
-            </p>
-        </div>
-        """,
-        unsafe_allow_html=True,
+    # 페이지 제목
+
+    st.html(
+        '<div class="ott-analysis-hero">'
+            '<h1>'
+                '<span>AI가 분석한</span> '
+                '당신만의 OTT 추천 리포트'
+            '</h1>'
+            '<p>'
+                '취향과 예산을 고려한 개인화 분석 리포트'
+            '</p>'
+        '</div>'
     )
+
+        # 추천 조합 비교 차트
+
+    with st.container(
+        border=True,
+        key="detailed_comparison_section",
+    ):
+
+        render_comparison_charts(result)
 
     # AI 분석 리포트
 
@@ -197,15 +274,9 @@ def render_detailed_analysis():
         result,
     )
 
-    st.divider()
-
-    # 추천 조합 비교 차트
-
-    render_comparison_charts(result)
-
-    st.divider()
-
     # 추천 결과 페이지로 돌아가기
+
+    st.divider()
 
     if st.button(
         "← 추천 결과로 돌아가기",

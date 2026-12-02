@@ -1,3 +1,4 @@
+import html
 
 import streamlit as st
 
@@ -39,98 +40,50 @@ def render_recommended_content_card(
     providers,
 ):
 
-    poster_url = metadata.get(
-        "poster_url"
+    poster_url = metadata.get("poster_url")
+
+    if poster_url:
+        st.image(poster_url, width="stretch")
+    else:
+        st.html(
+            '<div class="poster-placeholder">'
+            '포스터 없음</div>'
+        )
+
+    title = html.escape(content.title or "제목 없음")
+
+    media_label = (
+        "영화" if content.media_type == "movie" else "TV 시리즈"
     )
 
-    with st.container(border=True):
+    release_date = metadata.get("release_date")
+    release_year = str(release_date)[:4] if release_date else ""
 
-        # 포스터 이미지
+    info = " · ".join(
+        value for value in [media_label, release_year] if value
+    )
 
-        if poster_url:
+    genres = " · ".join(content.genres[:2])
 
-            st.image(
-                poster_url,
-                width="stretch",
-            )
+    available_providers = sorted(
+        set(content.providers).intersection(providers)
+    )
 
-        else:
+    provider_names = " · ".join(available_providers)
 
-            st.html(
-                """
-                <div style="
-                    aspect-ratio:2/3;
-                    background:#252331;
-                    border-radius:10px;
-                    display:flex;
-                    align-items:center;
-                    justify-content:center;
-                    color:#9999AA;
-                    font-size:14px;
-                ">
-                    포스터 없음
-                </div>
-                """
-            )
+    st.html(
+        f'<div class="result-content-info">'
+        f'<div class="result-content-title" title="{title}">'
+        f'{title}</div>'
+        f'<div class="result-content-meta">'
+        f'{html.escape(info)}</div>'
+        f'<div class="result-content-provider">'
+        f'{html.escape(provider_names)}</div>'
+        f'<div class="result-content-genre">'
+        f'{html.escape(genres)}</div>'
+        f'</div>'
+    )
 
-        # 콘텐츠 제목
-
-        st.markdown(
-            f"**{content.title or '제목 없음'}**"
-        )
-
-        # 콘텐츠 유형 및 공개 연도
-
-        media_label = (
-            "영화"
-            if content.media_type == "movie"
-            else "TV 시리즈"
-        )
-
-        release_date = metadata.get(
-            "release_date"
-        )
-
-        release_year = (
-            str(release_date)[:4]
-            if release_date
-            else None
-        )
-
-        info = [media_label]
-
-        if release_year:
-            info.append(release_year)
-
-        st.caption(" · ".join(info))
-
-        # 장르
-
-        if content.genres:
-
-            st.caption(
-                " · ".join(content.genres[:2])
-            )
-
-        # 추천 조합에서 시청 가능한 OTT
-
-        available_providers = sorted(
-            set(content.providers)
-            .intersection(providers)
-        )
-
-        st.markdown(
-            "**시청 가능 OTT**"
-        )
-
-        st.caption(
-            " · ".join(available_providers)
-        )
-
-
-# ==========================================
-# 3. 추천 콘텐츠 영역
-# ==========================================
 
 def render_recommended_contents(result):
 
@@ -142,7 +95,7 @@ def render_recommended_contents(result):
         balanced.providers
     )
 
-    with st.container(border=True):
+    with st.container(border=True, key="recommended_contents_section"):
 
         st.subheader(
             "당신을 위한 추천 콘텐츠"

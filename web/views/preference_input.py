@@ -1,4 +1,3 @@
-
 import logging
 
 import streamlit as st
@@ -182,20 +181,18 @@ def render_preference_input():
 
     render_header(current_step=1)
 
-    st.markdown(
+    st.html(
         """
-        <h1 style="text-align:center;">
-            당신의
-            <span style="color:#9147FF;">취향</span>을
-            알려주세요
-        </h1>
-
-        <p style="text-align:center; color:#A5A5B5;">
-            당신이 좋아하는 콘텐츠를 기반으로,
-            가장 잘 맞는 OTT 조합을 추천해 드려요.
-        </p>
-        """,
-        unsafe_allow_html=True,
+        <div class="ott-preference-hero">
+            <h1>
+                당신의 <span>취향</span>을 알려주세요
+            </h1>
+            <p>
+                당신이 좋아하는 콘텐츠를 기반으로,
+                가장 잘 맞는 OTT 조합을 추천해 드려요.
+            </p>
+        </div>
+        """
     )
 
     # ------------------------------------------

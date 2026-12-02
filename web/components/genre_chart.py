@@ -1,3 +1,4 @@
+import html
 
 import streamlit as st
 import plotly.graph_objects as go
@@ -150,7 +151,7 @@ def create_genre_donut(
     )
 
     fig.update_layout(
-        height=220,
+        height=170,
         margin=dict(
             l=5,
             r=5,
@@ -170,13 +171,13 @@ def create_genre_donut(
                     "color:#A5A5B5;'>"
                     "TOP GENRE</span>"
                     "<br>"
-                    f"<b>{top_genre}</b>"
+                    f"<b>{html.escape(top_genre)}</b>"
                 ),
                 x=0.5,
                 y=0.5,
                 showarrow=False,
                 font=dict(
-                    size=17,
+                    size=13,
                     color="#F5F5FA",
                 ),
             )
@@ -190,15 +191,11 @@ def create_genre_donut(
 # 4. 장르 분석 컴포넌트
 # ==========================================
 
-def render_genre_chart(
-    genre_distribution,
-):
+def render_genre_chart(genre_distribution):
 
-    with st.container(border=True):
+    with st.container(key="genre_analysis_card"):
 
-        st.markdown(
-            "**선호 장르 분석**"
-        )
+        st.markdown("**선호 장르 분석**")
 
         st.caption(
             "선택한 콘텐츠와 선호 장르 기반"
@@ -206,10 +203,7 @@ def render_genre_chart(
 
         if not genre_distribution:
 
-            st.info(
-                "분석할 장르 정보가 없습니다."
-            )
-
+            st.info("분석할 장르 정보가 없습니다.")
             return
 
         labels, values, colors = (
@@ -224,54 +218,48 @@ def render_genre_chart(
             colors=colors,
         )
 
-        st.plotly_chart(
-            fig,
-            width="stretch",
-            config={
-                "displayModeBar": False,
-                "responsive": True,
-            },
-            key="preference_genre_donut",
+        chart_col, legend_col = st.columns(
+            [1, 1.15],
+            vertical_alignment="center",
+            gap="small",
         )
 
-        # 장르별 범례
+        with chart_col:
 
-        for label, value, color in zip(
-            labels,
-            values,
-            colors,
-        ):
-
-            st.markdown(
-                f"""
-                <div style="
-                    display:flex;
-                    align-items:center;
-                    justify-content:space-between;
-                    margin:5px 0;
-                    font-size:13px;
-                ">
-                    <div style="
-                        display:flex;
-                        align-items:center;
-                        gap:8px;
-                    ">
-                        <span style="
-                            display:inline-block;
-                            width:10px;
-                            height:10px;
-                            border-radius:3px;
-                            background:{color};
-                        "></span>
-                        <span>{label}</span>
-                    </div>
-                    <span style="
-                        font-weight:600;
-                        color:#D6C4F5;
-                    ">
-                        {value:.1%}
-                    </span>
-                </div>
-                """,
-                unsafe_allow_html=True,
+            st.plotly_chart(
+                fig,
+                width="stretch",
+                config={
+                    "displayModeBar": False,
+                    "responsive": True,
+                },
+                key="preference_genre_donut",
             )
+
+        with legend_col:
+
+            legend_rows = []
+
+            for label, value, color in zip(
+                labels, values, colors
+            ):
+
+                legend_rows.append(
+                    '<div class="ott-legend-row">'
+                    '<div class="ott-legend-name">'
+                    '<span class="ott-legend-dot" '
+                    f'style="background:{color}"></span>'
+                    f'<span>{html.escape(label)}</span>'
+                    '</div>'
+                    '<span class="ott-legend-value">'
+                    f'{value:.1%}</span>'
+                    '</div>'
+                )
+
+            st.html(
+                '<div class="ott-genre-legend">'
+                + "".join(legend_rows)
+                + '</div>'
+            )
+
+
