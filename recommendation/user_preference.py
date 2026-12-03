@@ -5,6 +5,19 @@ import math
 
 EMBEDDING_DIMENSION = 768
 
+GENRE_ALIASES = {
+    "Sci-Fi & Fantasy": ["SF"],
+    "Action & Adventure": ["액션", "모험"],
+}
+
+
+def map_genres(genres):
+    return {
+        mapped
+        for genre in genres
+        for mapped in GENRE_ALIASES.get(genre, [genre])
+    }
+
 
 @dataclass
 class SelectedContent:
@@ -70,7 +83,7 @@ def build_preference_profile(
 
     # 선택 콘텐츠의 장르 및 키워드 등장 횟수 계산
     for content in contents:
-        genre_counts.update(set(content.genres))
+        genre_counts.update(map_genres(content.genres))
         keyword_counts.update(set(content.keywords))
 
     # 직접 선택한 선호 장르를 추가 관측값으로 반영
@@ -102,10 +115,12 @@ def calculate_content_weight(
 ) -> float:
     """개별 콘텐츠의 취향 기반 가중치 계산."""
 
+
     genre_scores = [
         profile.genre_frequencies.get(genre, 0.0)
-        for genre in set(content.genres)
+        for genre in map_genres(content.genres)
     ]
+
 
     keyword_scores = [
         profile.keyword_frequencies.get(keyword, 0.0)
